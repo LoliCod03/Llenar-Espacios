@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llenar Espacios – Geografía de Panamá</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F4F2EC;
+    --surface: #FFFFFF;
+    --surface2: #F8F7F2;
+    --purple: #7F77DD;
+    --purple-light: #EEEDFE;
+    --purple-mid: #CECBF6;
+    --purple-dark: #3C3489;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --amber: #EF9F27;
+    --amber-light: #FAEEDA;
+    --green: #639922;
+    --green-light: #EAF3DE;
+    --green-dark: #27500A;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --red-dark: #501313;
+    --gray-100: #D3D1C7;
+    --gray-200: #B4B2A9;
+    --text: #1a1a18;
+    --text-muted: #6b6b68;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .container { width: 100%; max-width: 720px; margin: 0 auto; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 2.5rem; padding-top: 0.5rem; }
+  .badge {
+    display: inline-block;
+    background: var(--purple-light);
+    color: var(--purple-dark);
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 5px 14px; border-radius: 999px;
+    border: 1px solid var(--purple-mid); margin-bottom: 12px;
+  }
+  .header h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1.2; margin-bottom: 6px; }
+  .header p { font-size: 14px; color: var(--text-muted); }
+
+  /* Score bar */
+  .scorebar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(244,242,236,0.92); backdrop-filter: blur(8px);
+    padding: 10px 0 12px; margin-bottom: 1.5rem;
+  }
+  .scorebar-inner { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .score-label { font-size: 13px; color: var(--text-muted); }
+  .score-chips { display: flex; gap: 8px; }
+  .chip {
+    font-size: 13px; font-weight: 500; padding: 4px 12px;
+    border-radius: 999px; border: 1px solid var(--gray-100);
+    background: var(--surface);
+  }
+  .chip.correct-chip { background: var(--green-light); color: var(--green-dark); border-color: var(--green); }
+  .chip.wrong-chip { background: var(--red-light); color: var(--red-dark); border-color: var(--red); }
+  .prog-track { height: 5px; background: var(--gray-100); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--teal)); border-radius: 3px; transition: width 0.4s ease; width: 0%; }
+
+  /* Screens */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Start */
+  .start-card {
+    background: var(--surface); border: 1px solid var(--gray-100);
+    border-radius: var(--radius); padding: 3rem 2rem; text-align: center;
+  }
+  .start-icon { font-size: 56px; margin-bottom: 1rem; display: block; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .start-card h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .start-card p { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 2rem; }
+  .info-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px 10px; }
+  .info-val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--purple-dark); }
+  .info-lbl { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .btn-primary {
+    display: inline-block; background: var(--purple-dark); color: #fff;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    padding: 14px 40px; border-radius: 999px; border: none; cursor: pointer;
+    transition: transform 0.15s, background 0.15s; letter-spacing: 0.02em;
+  }
+  .btn-primary:hover { background: var(--purple); transform: scale(1.03); }
+
+  /* Question card */
+  .q-card {
+    background: var(--surface); border: 1px solid var(--gray-100);
+    border-radius: var(--radius); padding: 1.5rem 1.75rem; margin-bottom: 1.25rem;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
+  .q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .q-num { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--purple); }
+  .q-tema { font-size: 11px; color: var(--text-muted); background: var(--surface2); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--gray-100); }
+
+  .sentence {
+    font-size: 16px; line-height: 2.2; color: var(--text);
+    font-style: italic; margin-bottom: 14px;
+  }
+  .blank-wrap { display: inline-block; position: relative; margin: 0 4px; vertical-align: middle; }
+  .blank {
+    display: inline-block; min-width: 120px; border: none; border-bottom: 2px solid var(--purple);
+    background: transparent; font-size: 15px; font-family: 'DM Sans', sans-serif;
+    color: var(--text); padding: 2px 6px; outline: none; text-align: center;
+    transition: border-color 0.2s; border-radius: 0;
+  }
+  .blank:focus { border-bottom-color: var(--purple-dark); }
+  .blank.correct-input { border-bottom-color: var(--green); color: var(--green); background: var(--green-light); border-radius: 4px; padding: 2px 8px; }
+  .blank.wrong-input { border-bottom-color: var(--red); color: var(--red-dark); background: var(--red-light); border-radius: 4px; padding: 2px 8px; }
+  .blank:disabled { cursor: default; }
+
+  .hint-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .hint-label { font-size: 12px; color: var(--text-muted); }
+  .hint-pill {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    background: var(--amber-light); color: #633806;
+    border: 1px solid #FAC775; cursor: pointer; transition: background 0.15s;
+  }
+  .hint-pill:hover { background: #FAC775; }
+
+  .btn-check {
+    padding: 10px 24px; border-radius: var(--radius-sm);
+    border: 1px solid var(--gray-100); background: var(--surface);
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    cursor: pointer; color: var(--text); transition: background 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .btn-check:hover { background: var(--surface2); border-color: var(--gray-200); }
+
+  .feedback-row {
+    margin-top: 10px; padding: 10px 14px; border-radius: var(--radius-sm);
+    font-size: 13px; line-height: 1.6; display: none;
+  }
+  .feedback-row.correct { background: var(--green-light); border: 1px solid var(--green); color: var(--green-dark); }
+  .feedback-row.wrong { background: var(--red-light); border: 1px solid var(--red); color: var(--red-dark); }
+
+  /* End */
+  .end-card { background: var(--surface); border: 1px solid var(--gray-100); border-radius: var(--radius); padding: 3rem 2rem; text-align: center; }
+  .end-trophy { font-size: 64px; display: block; margin-bottom: 1rem; }
+  .end-pts { font-family: 'Syne', sans-serif; font-size: 52px; font-weight: 800; color: var(--purple-dark); line-height: 1; margin-bottom: 4px; }
+  .end-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 1.5rem; }
+  .end-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; }
+  .end-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px; }
+  .end-val { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--text); }
+  .end-lbl { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .end-msg { font-size: 15px; color: var(--text); font-style: italic; margin-bottom: 2rem; }
+  .btn-restart {
+    display: inline-block; background: var(--surface2); color: var(--text);
+    border: 1px solid var(--gray-100); border-radius: 999px; padding: 12px 32px;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-restart:hover { background: var(--gray-100); }
+
+  .footer { text-align: center; margin-top: 2rem; font-size: 12px; color: var(--gray-200); }
+  @media (max-width: 480px) {
+    .info-grid, .end-grid { grid-template-columns: 1fr 1fr; }
+    .header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="header">
+    <div class="badge">✏️ Llenar espacios</div>
+    <h1>Geografía de Panamá</h1>
+    <p>Módulo 1 – Unidad 1 · Docente: Angela Jiménez Rosales</p>
+  </header>
+
+  <!-- START -->
+  <div id="start-screen" class="screen active">
+    <div class="start-card">
+      <span class="start-icon">📝</span>
+      <h2>Completa los espacios en blanco</h2>
+      <p>Lee cada oración con cuidado y escribe la palabra o frase correcta.<br>Puedes pedir una pista si la necesitas.</p>
+      <div class="info-grid">
+        <div class="info-box"><div class="info-val">50</div><div class="info-lbl">Preguntas</div></div>
+        <div class="info-box"><div class="info-val">10</div><div class="info-lbl">Temas</div></div>
+        <div class="info-box"><div class="info-val">★★★</div><div class="info-lbl">Dificultad</div></div>
+      </div>
+      <button class="btn-primary" onclick="startGame()">¡Comenzar! →</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game-screen" class="screen">
+    <div class="scorebar">
+      <div class="scorebar-inner">
+        <span class="score-label" id="prog-label">Pregunta 1 de 50</span>
+        <div class="score-chips">
+          <span class="chip correct-chip">✓ <span id="correct-count">0</span></span>
+          <span class="chip wrong-chip">✗ <span id="wrong-count">0</span></span>
+        </div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+    <div id="questions-container"></div>
+    <div style="text-align:center; margin-top:2rem;">
+      <button class="btn-primary" id="btn-finish" onclick="showEnd()" style="display:none;">Ver resultados →</button>
+    </div>
+  </div>
+
+  <!-- END -->
+  <div id="end-screen" class="screen">
+    <div class="end-card">
+      <span class="end-trophy" id="end-trophy">🏆</span>
+      <div class="end-pts" id="end-pts"></div>
+      <div class="end-sub" id="end-sub"></div>
+      <div class="end-grid">
+        <div class="end-box"><div class="end-val" id="e-correct"></div><div class="end-lbl">Correctas</div></div>
+        <div class="end-box"><div class="end-val" id="e-wrong"></div><div class="end-lbl">Incorrectas</div></div>
+        <div class="end-box"><div class="end-val" id="e-pct"></div><div class="end-lbl">Porcentaje</div></div>
+      </div>
+      <div class="end-msg" id="end-msg"></div>
+      <button class="btn-restart" onclick="restartGame()">↩ Volver a jugar</button>
+    </div>
+  </div>
+
+  <div class="footer">Geografía de Panamá – Módulo 1, Unidad 1</div>
+</div>
+
+<script>
+const questions = [
+  // TEMA 1 - Definiciones
+  { sentence: 'La palabra "geografía" proviene del griego ___ (tierra) y "grafos" (describir).', answer: 'geo', hint: 'Prefijo griego de 3 letras', tema: 'Definiciones' },
+  { sentence: 'La geografía es la ciencia que estudia las características de la tierra y su conexión con la ___ y el medioambiente.', answer: 'población', hint: 'Conjunto de personas que habitan un lugar', tema: 'Definiciones' },
+  { sentence: 'La geografía se ocupa de estudiar, describir, interpretar, conocer y ___ las relaciones entre los seres humanos y el medio terrestre.', answer: 'analizar', hint: 'Examinar detalladamente algo', tema: 'Definiciones' },
+  { sentence: 'La geografía es considerada una ciencia ___ porque estudia culturas y migraciones poblacionales.', answer: 'social', hint: 'Opuesto a individual', tema: 'Definiciones' },
+  { sentence: 'La geografía es considerada una ciencia ___ porque abarca fenómenos físicos y biológicos.', answer: 'natural', hint: 'Lo que existe en la naturaleza', tema: 'Definiciones' },
+
+  // TEMA 2 - Ramas
+  { sentence: 'La ___ estudia la estructura del medioambiente, el clima y los accidentes geográficos.', answer: 'Geografía Física', hint: 'Rama que estudia fenómenos naturales', tema: 'Ramas' },
+  { sentence: 'La Geografía Humana estudia el efecto del comportamiento humano en el ___.', answer: 'medioambiente', hint: 'Entorno natural que nos rodea', tema: 'Ramas' },
+  { sentence: 'La Geografía Regional también se conoce como ___.', answer: 'Corología', hint: 'Término griego para geografía de regiones', tema: 'Ramas' },
+  { sentence: 'Las regiones son lugares que tienen atributos físicos y humanos comunes; pueden ser formales o ___.', answer: 'funcionales', hint: 'Que se define por su función o actividad', tema: 'Ramas' },
+  { sentence: 'Las ___ son ciencias que apoyan los procedimientos de otra ciencia cuando sea necesario.', answer: 'ciencias auxiliares', hint: 'Apoyan a la ciencia principal', tema: 'Ramas' },
+
+  // TEMA 3 - Istmo
+  { sentence: 'La evolución de la geografía del istmo inició hace ___ millones de años.', answer: '15,000', hint: 'Número seguido de tres ceros, coma miles', tema: 'Istmo de Panamá' },
+  { sentence: 'El Istmo de Panamá une América Central y ___.', answer: 'América del Sur', hint: 'Continente al sur del istmo', tema: 'Istmo de Panamá' },
+  { sentence: 'La anchura del Istmo de Panamá varía entre ___ y 200 kilómetros.', answer: '50', hint: 'La mitad de 100', tema: 'Istmo de Panamá' },
+  { sentence: 'La ___ es el proceso geológico por el cual una placa tectónica se desliza bajo otra.', answer: 'subducción', hint: 'Proceso que formó el Istmo', tema: 'Istmo de Panamá' },
+  { sentence: 'El Istmo de Panamá está localizado en el sureste de ___.', answer: 'América Central', hint: 'Región que conecta Norte y Sur América', tema: 'Istmo de Panamá' },
+
+  // TEMA 4 - Hechos y Fenómenos
+  { sentence: 'La diferencia entre un hecho y un fenómeno geográfico es la ___ con que suceden.', answer: 'rapidez', hint: 'Velocidad o prontitud', tema: 'Hechos y Fenómenos' },
+  { sentence: 'La erosión de las montañas producida por el viento es un ejemplo de ___ geográfico.', answer: 'hecho', hint: 'El proceso es lento', tema: 'Hechos y Fenómenos' },
+  { sentence: 'Un tornado es un ejemplo de ___ geográfico porque ocurre rápidamente.', answer: 'fenómeno', hint: 'Proceso rápido', tema: 'Hechos y Fenómenos' },
+  { sentence: 'La urbanización y el relleno en la bahía de Panamá son ejemplos de ___ geográficos.', answer: 'hechos', hint: 'Procesos que ocurren lentamente', tema: 'Hechos y Fenómenos' },
+  { sentence: 'El cambio en un ___ puede ser un hecho geográfico o un fenómeno geográfico.', answer: 'paisaje', hint: 'Vista o extensión de terreno', tema: 'Hechos y Fenómenos' },
+
+  // TEMA 5 - Principios
+  { sentence: 'El principio de ___ explica el origen y la causa que forma un hecho geográfico.', answer: 'Causalidad', hint: 'Relación causa-efecto', tema: 'Principios' },
+  { sentence: 'El principio de Localización y ___ estudia el lugar que ocupan los hechos y su distribución.', answer: 'Extensión', hint: 'Cuánto abarca o se extiende algo', tema: 'Principios' },
+  { sentence: 'El principio de Comparación busca diferencias y similitudes para proyectarlas hacia lo ___.', answer: 'general', hint: 'Opuesto a particular', tema: 'Principios' },
+  { sentence: 'El principio de ___ relaciona las cordilleras montañosas con la extensión de las lluvias.', answer: 'Correlación', hint: 'Conexión entre dos fenómenos', tema: 'Principios' },
+  { sentence: 'El principio de Evolución explica los cambios que se producen en el espacio y en el ___.', answer: 'tiempo', hint: 'Dimensión que avanza hacia el futuro', tema: 'Principios' },
+
+  // TEMA 6 - Herramientas
+  { sentence: 'Las fuentes ___ son obtenidas por el propio geógrafo mediante observaciones de campo y encuestas.', answer: 'directas', hint: 'Sin intermediarios', tema: 'Herramientas' },
+  { sentence: 'Las fuentes ___ son elaboradas por otras personas y el geógrafo es un usuario de ellas.', answer: 'indirectas', hint: 'Con intermediarios', tema: 'Herramientas' },
+  { sentence: 'Los sistemas de ___ Global (GPS) son instrumentos que indican la localización exacta de los elementos.', answer: 'Posicionamiento', hint: 'Indica la posición exacta en la Tierra', tema: 'Herramientas' },
+  { sentence: 'Las fuentes ___ incluyen gráficos de barras, lineales y de sectores.', answer: 'gráficas', hint: 'Representación visual de datos', tema: 'Herramientas' },
+  { sentence: 'La información cuantitativa relacionada con la población se obtiene a través de censos y ___.', answer: 'encuestas', hint: 'Serie de preguntas a un grupo', tema: 'Herramientas' },
+
+  // TEMA 7 - Historia / Periodos
+  { sentence: 'En el siglo XVI se construyó el Camino de Cruces y el Camino ___ para transportar bienes entre el Atlántico y el Pacífico.', answer: 'Real', hint: 'Adjetivo que significa perteneciente al rey', tema: 'Historia' },
+  { sentence: 'El periodo ___ abarca desde 1821 a 1903, cuando se logra la independencia del Istmo de España.', answer: 'Departamental', hint: 'Periodo de unión con Colombia', tema: 'Historia' },
+  { sentence: 'En 1904, el Artículo 133 de la primera Constitución estableció la obligatoriedad de la instrucción pública en nivel ___.', answer: 'primario', hint: 'Primer nivel de la educación formal', tema: 'Historia' },
+  { sentence: 'En el periodo ___ llegaron los primeros pobladores de América y se establecieron ciudades, tribus y civilizaciones.', answer: 'Prehispánico', hint: 'Antes de la llegada de los españoles', tema: 'Historia' },
+  { sentence: 'En los años 40 y 50, el modelo curricular ___ de Estudios Sociales se impuso en la educación secundaria en Panamá.', answer: 'norteamericano', hint: 'Proveniente de los Estados Unidos', tema: 'Historia' },
+
+  // TEMA 8 - Personajes
+  { sentence: '___ organizó la carrera universitaria para profesores de geografía en 1939, fundando la Escuela de Geografía e Historia.', answer: 'Ángel Rubio Bocanegra', hint: 'Apellidos: Rubio Bocanegra', tema: 'Personajes' },
+  { sentence: 'Nidya María Cardoze fue Directora del Departamento de Geografía de la Universidad de Panamá entre 1969 y ___.', answer: '1981', hint: 'Año en que termina su dirección', tema: 'Personajes' },
+  { sentence: 'En 1970, Nidya María Cardoze creó la Carrera Técnica en ___.', answer: 'Meteorología', hint: 'Ciencia que estudia el clima y tiempo atmosférico', tema: 'Personajes' },
+  { sentence: 'La Licenciatura en Geografía surgió en 1978 en la Facultad de ___ de la Universidad de Panamá.', answer: 'Humanidades', hint: 'Facultad que estudia las ciencias humanas', tema: 'Personajes' },
+  { sentence: 'El Dr. ___ impulsó la Licenciatura en Geografía – Geógrafo Profesional en 1978.', answer: 'Antonio Touriño Brenes', hint: 'Apellidos: Touriño Brenes', tema: 'Personajes' },
+  { sentence: 'Noris Correa de Sanjur publicó en 2003 el "Atlas Geográfico ___ de la República de Panamá".', answer: 'Escolar', hint: 'Destinado a estudiantes', tema: 'Personajes' },
+
+  // TEMA 9 - Tecnología
+  { sentence: 'Las Tecnologías de la Información Geográfica se abrevian como ___.', answer: 'TIG', hint: 'Tres letras: T, I, G', tema: 'Tecnología' },
+  { sentence: 'Los ___ facilitan la captura de imágenes aéreas detalladas para el análisis geográfico.', answer: 'drones', hint: 'Vehículos aéreos no tripulados', tema: 'Tecnología' },
+  { sentence: 'El LiDAR es una tecnología de ___ y rango de luz utilizada en topografía y cartografía.', answer: 'detección', hint: 'Acción de detectar o descubrir', tema: 'Tecnología' },
+  { sentence: 'El portal ___ de la Alcaldía de Panamá permite consultar mapas interactivos de zonificación y riesgos.', answer: 'GEOMUPA', hint: 'Nombre del portal digital municipal', tema: 'Tecnología' },
+  { sentence: 'La tecnología geoespacial es fundamental para la logística del Canal, la agricultura de ___, el monitoreo de riesgos y la planificación municipal.', answer: 'precisión', hint: 'Exactitud y detalle', tema: 'Tecnología' },
+
+  // TEMA 10 - Aplicaciones y métodos
+  { sentence: 'La ___ de la investigación es el proceso de examinar un tema desde varios ángulos, fuentes de datos o métodos.', answer: 'triangulación', hint: 'Figura geométrica de tres lados aplicada a la investigación', tema: 'Métodos' },
+  { sentence: 'En la cita APA, se incluye el ___ del autor y el año de publicación entre paréntesis.', answer: 'apellido', hint: 'Nombre de familia', tema: 'Métodos' },
+  { sentence: 'El ___ es el método que estudia el territorio para la planificación de infraestructura, zonificación y evaluación de riesgos.', answer: 'Ordenamiento Territorial', hint: 'Organización planificada del espacio', tema: 'Métodos' },
+  { sentence: 'En geografía, el ___ implica utilizar herramientas para obtener información sobre la localización y descripción de lugares.', answer: 'manejo de fuentes', hint: 'Gestión de la información geográfica', tema: 'Métodos' },
+  { sentence: 'La Geografía contribuye a la ___ pública mediante el mapeo de enfermedades como el COVID-19 y la distribución de servicios.', answer: 'salud', hint: 'Bienestar físico de la población', tema: 'Métodos' },
+];
+
+let answered = 0, correctCount = 0, wrongCount = 0;
+let checkedStatus = {}; // index -> 'correct' | 'wrong'
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function normalize(str) {
+  return str.trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ');
+}
+
+function startGame() {
+  answered = 0; correctCount = 0; wrongCount = 0; checkedStatus = {};
+  document.getElementById('correct-count').textContent = '0';
+  document.getElementById('wrong-count').textContent = '0';
+  document.getElementById('prog-fill').style.width = '0%';
+  show('game-screen');
+  renderQuestions();
+}
+
+function renderQuestions() {
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+  questions.forEach((q, i) => {
+    const parts = q.sentence.split('___');
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.id = `card-${i}`;
+
+    card.innerHTML = `
+      <div class="q-header">
+        <span class="q-num">Pregunta ${i+1}</span>
+        <span class="q-tema">${q.tema}</span>
+      </div>
+      <div class="sentence" id="sentence-${i}">
+        ${parts[0]}<span class="blank-wrap"><input class="blank" id="input-${i}" type="text" placeholder="..." autocomplete="off" spellcheck="false" onkeydown="handleKey(event,${i})"></span>${parts[1] || ''}
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="btn-check" onclick="checkAnswer(${i})">Verificar</button>
+        <button class="hint-pill" onclick="showHint(${i})">💡 Pista</button>
+        <span id="hint-text-${i}" style="font-size:12px; color:var(--text-muted); display:none;"></span>
+      </div>
+      <div class="feedback-row" id="feedback-${i}"></div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function handleKey(e, i) {
+  if (e.key === 'Enter') checkAnswer(i);
+}
+
+function showHint(i) {
+  const ht = document.getElementById(`hint-text-${i}`);
+  ht.textContent = `Pista: ${questions[i].hint}`;
+  ht.style.display = 'inline';
+}
+
+function checkAnswer(i) {
+  if (checkedStatus[i]) return;
+  const input = document.getElementById(`input-${i}`);
+  const fb = document.getElementById(`feedback-${i}`);
+  const userVal = input.value;
+  if (!userVal.trim()) return;
+
+  const correct = normalize(questions[i].answer);
+  const user = normalize(userVal);
+  const isCorrect = user === correct;
+
+  checkedStatus[i] = isCorrect ? 'correct' : 'wrong';
+  input.disabled = true;
+
+  if (isCorrect) {
+    input.classList.add('correct-input');
+    fb.className = 'feedback-row correct';
+    fb.innerHTML = `✓ ¡Correcto!`;
+    correctCount++;
+    document.getElementById('correct-count').textContent = correctCount;
+  } else {
+    input.classList.add('wrong-input');
+    fb.className = 'feedback-row wrong';
+    fb.innerHTML = `✗ Incorrecto. La respuesta correcta es: <strong>${questions[i].answer}</strong>`;
+    wrongCount++;
+    document.getElementById('wrong-count').textContent = wrongCount;
+  }
+  fb.style.display = 'block';
+
+  answered++;
+  const pct = Math.round((answered / questions.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `Pregunta ${Math.min(answered+1, questions.length)} de ${questions.length}`;
+
+  if (answered === questions.length) {
+    document.getElementById('btn-finish').style.display = 'inline-block';
+  }
+
+  // scroll to next
+  const next = document.getElementById(`card-${i+1}`);
+  if (next) setTimeout(() => next.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+}
+
+function showEnd() {
+  show('end-screen');
+  const total = questions.length;
+  const pct = Math.round((correctCount / total) * 100);
+  let trophy = '🏆', msg = '"¡Dominas la Geografía de Panamá! Excelente preparación para el parcial."';
+  if (pct < 50) { trophy = '📖'; msg = '"Sigue repasando la guía — revisa especialmente los temas marcados en rojo."'; }
+  else if (pct < 80) { trophy = '⭐'; msg = '"¡Buen trabajo! Repasa los espacios que fallaste antes del parcial."'; }
+
+  document.getElementById('end-trophy').textContent = trophy;
+  document.getElementById('end-pts').textContent = `${correctCount * 20} pts`;
+  document.getElementById('end-sub').textContent = `${correctCount} de ${total} respuestas correctas`;
+  document.getElementById('e-correct').textContent = correctCount;
+  document.getElementById('e-wrong').textContent = wrongCount;
+  document.getElementById('e-pct').textContent = pct + '%';
+  document.getElementById('end-msg').textContent = msg;
+}
+
+function restartGame() { startGame(); }
+</script>
+</body>
+</html>
